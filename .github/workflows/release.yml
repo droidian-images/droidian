@@ -28,7 +28,7 @@ jobs:
         run: echo "release_suffix=_${{ env.current_date }}" >> $GITHUB_ENV
 
       - name: Set version
-        run: echo "DROIDIAN_VERSION=next" >> $GITHUB_ENV
+        run: echo "DROIDIAN_VERSION=current" >> $GITHUB_ENV
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,10 +43,10 @@ jobs:
         run: mkdir -p /tmp/buildd-results
 
       - name: Pull container
-        run: docker pull quay.io/droidian/rootfs-builder:next-arm64
+        run: docker pull quay.io/droidian/rootfs-builder:current-arm64
 
       - name: Start Container
-        run: echo CONTAINER_HASH=$(docker run --detach --privileged --cgroupns=host -v /tmp/buildd-results:/buildd/out -v /dev:/host-dev -v /sys/fs/cgroup:/sys/fs/cgroup -v ${PWD}:/buildd/sources --security-opt seccomp:unconfined quay.io/droidian/rootfs-builder:next-arm64 sleep infinity) >> $GITHUB_ENV
+        run: echo CONTAINER_HASH=$(docker run --detach --privileged --cgroupns=host -v /tmp/buildd-results:/buildd/out -v /dev:/host-dev -v /sys/fs/cgroup:/sys/fs/cgroup -v ${PWD}:/buildd/sources --security-opt seccomp:unconfined quay.io/droidian/rootfs-builder:current-arm64 sleep infinity) >> $GITHUB_ENV
 
       - name: Build rootfs
         run: |
