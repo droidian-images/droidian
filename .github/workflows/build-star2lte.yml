@@ -3,6 +3,8 @@ name: droidian rootfs-builder
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [build]
 
 jobs:
   build:
