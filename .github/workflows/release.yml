@@ -48,6 +48,29 @@ jobs:
       - name: Start Container
         run: echo CONTAINER_HASH=$(docker run --detach --privileged --cgroupns=host -v /tmp/buildd-results:/buildd/out -v /dev:/host-dev -v /sys/fs/cgroup:/sys/fs/cgroup -v ${PWD}:/buildd/sources --security-opt seccomp:unconfined quay.io/droidian/rootfs-builder:current-arm64 sleep infinity) >> $GITHUB_ENV
 
+      - name: Patch adaptation installer for production repo
+        run: |
+          python3 - <<'PY'
+          p='rootfs-templates/scripts/install-adaptation.sh'
+          s=open(p).read()
+          old='cp -R /etc/apt "${apt_config_dir}"\n\nchmod 755 ${tmpdir} ${apt_config_dir}'
+          new="""cp -R /etc/apt "${apt_config_dir}"
+
+chmod 755 ${tmpdir} ${apt_config_dir}
+
+# Ensure device adaptation packages are resolvable (production repo)
+mkdir -p "${apt_config_dir}/sources.list.d" /etc/apt/sources.list.d
+cat > "${apt_config_dir}/sources.list.d/droidian-production.list" <<'APTSRC'
+deb [trusted=yes] https://production.repo.droidian.org/ trixie main
+APTSRC
+cp "${apt_config_dir}/sources.list.d/droidian-production.list" /etc/apt/sources.list.d/droidian-production.list
+apt-get update || true"""
+          if old not in s:
+              raise SystemExit('patch anchor not found')
+          open(p,'w').write(s.replace(old,new))
+          print('patched',p)
+          PY
+
       - name: Build rootfs
         run: |
           docker exec $CONTAINER_HASH /bin/sh -c 'cd /buildd/sources; DROIDIAN_VERSION="${{ env.DROIDIAN_VERSION }}" ./generate_device_recipe.py ${{ matrix.config.product }} ${{ matrix.config.arch }} ${{ matrix.config.edition }} ${{ matrix.config.variant }} ${{ matrix.config.apilevel }} ${{ matrix.config.droidian_variant }} && debos --disable-fakemachine generated/droidian.yaml'
