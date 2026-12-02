@@ -45,6 +45,9 @@ jobs:
       - name: Checkout submodules
         run: git submodule update --init --recursive
 
+      - name: Patch recovery installer for uppercase Samsung partitions
+        run: python3 scripts/patch-recovery-setup.py
+
       - name: Create build dir
         run: mkdir -p /tmp/buildd-results
 
@@ -81,8 +84,8 @@ jobs:
         uses: softprops/action-gh-release@v2.2.2
         with:
           files: droidian-out/*
-          tag_name: star2lte-nightly-${{ env.current_date }}
-          name: star2lte nightly ${{ env.current_date }}
+          tag_name: star2lte-nightly-${{ env.current_date }}-r${{ github.run_number }}
+          name: star2lte nightly ${{ env.current_date }} (r${{ github.run_number }})
           draft: false
           prerelease: true
           generate_release_notes: true
