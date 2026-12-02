@@ -2,7 +2,7 @@
 
 # samsung star2lte
 samsung_star2lte:
-  type: image
+  type: rootfs
   arch: arm64
   edition: phosh
   variant: phone
