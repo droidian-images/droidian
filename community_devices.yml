@@ -1,0 +1,20 @@
+# Droidian community devices
+
+# samsung star2lte
+samsung_star2lte:
+  type: rootfs
+  arch: arm64
+  edition: phosh
+  variant: phone
+  apilevel: 29
+  use_internal_repository: false
+
+  packages:
+    - adaptation-droidian-exynos9810
+    - adaptation-exynos9810-configs
+    - linux-bootimage-4.9.218-samsung-star2lte
+    - linux-bootimage-samsung-star2lte
+    - linux-headers-4.9.218-samsung-star2lte
+    - linux-headers-samsung-star2lte
+    - linux-image-4.9.218-samsung-star2lte
+    - linux-image-samsung-star2lte

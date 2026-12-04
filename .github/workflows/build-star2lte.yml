@@ -1,0 +1,91 @@
+name: droidian rootfs-builder
+# build
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [build]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - job_name: "samsung_star2lte (phosh/phone) - arm64 (api29)"
+            product: "samsung_star2lte"
+            arch: "arm64"
+            edition: "phosh"
+            variant: "phone"
+            apilevel: 29
+            droidian_variant: ""
+
+    name: ${{ matrix.config.job_name }}
+
+    steps:
+      - name: Get current date
+        run: echo "current_date=$(date +'%Y%m%d')" >> $GITHUB_ENV
+
+      - name: Set suffix
+        run: echo "release_suffix=_${{ env.current_date }}" >> $GITHUB_ENV
+
+      - name: Set version
+        run: echo "DROIDIAN_VERSION=current" >> $GITHUB_ENV
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: 'true'
+          submodules: 'recursive'
+
+      - name: Checkout submodules
+        run: git submodule update --init --recursive
+
+      - name: Patch recovery installer for uppercase Samsung partitions
+        run: python3 scripts/patch-recovery-setup.py
+
+      - name: Create build dir
+        run: mkdir -p /tmp/buildd-results
+
+      - name: Pull container
+        run: docker pull quay.io/droidian/rootfs-builder:current-arm64
+
+      - name: Start Container
+        run: echo CONTAINER_HASH=$(docker run --detach --privileged --cgroupns=host -v /tmp/buildd-results:/buildd/out -v /dev:/host-dev -v /sys/fs/cgroup:/sys/fs/cgroup -v ${PWD}:/buildd/sources --security-opt seccomp:unconfined quay.io/droidian/rootfs-builder:current-arm64 sleep infinity) >> $GITHUB_ENV
+
+      - name: Patch adaptation installer for production repo
+        run: |
+          cp scripts/install-adaptation.sh rootfs-templates/scripts/install-adaptation.sh
+          chmod +x rootfs-templates/scripts/install-adaptation.sh
+
+      - name: Build rootfs
+        run: |
+          docker exec $CONTAINER_HASH /bin/sh -c 'cd /buildd/sources; DROIDIAN_VERSION="${{ env.DROIDIAN_VERSION }}" ./generate_device_recipe.py ${{ matrix.config.product }} ${{ matrix.config.arch }} ${{ matrix.config.edition }} ${{ matrix.config.variant }} ${{ matrix.config.apilevel }} ${{ matrix.config.droidian_variant }} && debos --disable-fakemachine generated/droidian.yaml'
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p droidian-out
+          cp -v out/* droidian-out/ || true
+          ls -lah droidian-out
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: droidian-star2lte-${{ env.current_date }}
+          path: droidian-out/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2.2.2
+        with:
+          files: droidian-out/*
+          tag_name: star2lte-nightly-${{ env.current_date }}-r${{ github.run_number }}
+          name: star2lte nightly ${{ env.current_date }} (r${{ github.run_number }})
+          draft: false
+          prerelease: true
+          generate_release_notes: true
